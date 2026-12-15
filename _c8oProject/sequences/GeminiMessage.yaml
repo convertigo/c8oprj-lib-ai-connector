@@ -5,6 +5,7 @@ comment: |
   Variables: prompt (required), model (default gemini-2.5-flash), system, temperature, max_tokens, api_key (empty = lib_AIConnector.gemini_apikey.secret symbol).
   
   Returns the provider response document (choices[0].message.content holds the answer).'
+responseTimeout: 300
 ↓Build_Mime [steps.ElementStep-1791810111760]: 
   comment: Builds the uploaded file MIME type (file_type or guessed from the extension) as a hidden element used by the upload steps.
   expression: |

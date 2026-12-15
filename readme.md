@@ -51,6 +51,8 @@ Every provider uploads files in binary through the Convertigo HTTP connector tra
 
 ## Provider sequences
 
+The chat sequences (`AIChat`, `ChatCompletion`, `OpenAIResponses`, `AnthropicMessage`, `GeminiMessage`, `MistralMessage`) may run for 300 s (`responseTimeout`): a reasoning model can think for more than the 60 s Convertigo gives a sequence by default, and was cut there. Their HTTP transactions keep their own timeouts.
+
 - `ChatCompletion` - OpenAI-compatible chat completions. Default model `gpt-4o-mini`. Variables: prompt, model, system, temperature, max_tokens, base_url, api_key, file, file_type. `base_url` overrides the endpoint (any OpenAI-compatible API). PDF files are uploaded (Files API) and referenced by `file_id`; image files are rejected here: use AIChat, which routes images to `OpenAIResponses`.
 - `OpenAIResponses` - OpenAI Responses API (`/v1/responses`) used when a file is attached (image or PDF): binary Files API upload then `input_image`/`input_file` with `file_id`. Default model `gpt-4o-mini`.
 - `AnthropicMessage` - Anthropic native Messages API. Default model `claude-sonnet-4-5`. Variables: prompt, model, system, temperature, max_tokens, api_key, file, file_type. Files (PDF and images) go through the Anthropic Files API and are referenced by `file_id`.

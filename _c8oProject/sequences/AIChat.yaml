@@ -13,6 +13,7 @@ comment: |
   - anthropic: Anthropic.UploadFile (files API beta) -> file_id in the chat message (PDF and images)
   - gemini: Gemini.UploadStart + Gemini.UploadFile (resumable upload, x-goog headers) -> file URI in the chat message
   - mistral: Mistral.UploadFile (purpose=ocr) -> Mistral.FileUrl (signed URL) -> image_url for images (vision models such as ministral-14b-latest or mistral-medium-latest; the pixtral models are retired); PDFs add Mistral.Ocr (mistral-ocr-latest) and inject the extracted markdown in the prompt'
+responseTimeout: 300
 ↓If_openai [steps.IfStep-1791566493053]: 
   comment: 'provider openai (default): without file → ChatCompletion (any OpenAI-compatible endpoint); with a file (image or PDF) → OpenAIResponses (Responses API, binary Files API upload, no base64).'
   condition: String(provider || 'openai').toLowerCase() == 'openai'

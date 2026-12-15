@@ -5,6 +5,7 @@ comment: |
   Variables: prompt (required), model (default gpt-4o-mini), system, temperature, max_tokens, api_key (empty = lib_AIConnector.openai_apikey.secret symbol), file, file_type.
   
   Files are uploaded in binary through the OpenAI Files API (multipart, no base64 in memory): images use purpose=vision and input_image.file_id, PDFs use purpose=user_data and input_file.file_id. Returns the provider response document (output[0].content[0].text holds the answer; AIChat extracts it).'
+responseTimeout: 300
 ↓Build_Auth [steps.ElementStep-1791816987290]: 
   comment: Builds the Authorization header value (Bearer + api_key or lib_AIConnector.openai_apikey.secret symbol) as a hidden element used by Call_UploadFile and Call_Responses.
   expression: '''Bearer '' + (String(api_key || '''').trim() != '''' ? String(api_key).trim() : String(''${lib_AIConnector.openai_apikey.secret=}'').trim())'

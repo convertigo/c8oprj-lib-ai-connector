@@ -5,6 +5,7 @@ comment: |
   Variables: prompt (required), model (default mistral-large-latest), system, temperature, max_tokens, api_key (empty = lib_AIConnector.mistral_apikey.secret symbol), file, file_type.
   
   Files are uploaded in binary through the Mistral Files API (multipart, no base64 in memory): images use the signed URL as image_url (vision models), PDFs are OCR-extracted first (mistral-ocr-latest). Returns the provider response document (choices[0].message.content holds the answer).'
+responseTimeout: 300
 ↓Build_Auth [steps.ElementStep-1791797058092]: 
   comment: Builds the Authorization header value (Bearer + api_key or lib_AIConnector.mistral_apikey.secret symbol) as a hidden element used as source by Call_ChatCompletions.
   expression: '''Bearer '' + (String(api_key || '''').trim() != '''' ? String(api_key).trim() : String(''${lib_AIConnector.mistral_apikey.secret=}'').trim())'

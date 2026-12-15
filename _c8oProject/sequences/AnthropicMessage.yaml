@@ -7,6 +7,7 @@ comment: |
   Files (PDF and images) go through the Anthropic Files API (binary multipart upload) and are referenced by file_id in the Messages request; no base64.
   
   Returns the provider response document (content[0].text holds the answer).'
+responseTimeout: 300
 ↓Build_Auth [steps.ElementStep-1791810077175]: 
   comment: Builds the x-api-key header value (api_key or lib_AIConnector.anthropic_apikey.secret symbol) as a hidden element used as source by Call_UploadFile and Call_Messages.
   expression: 'String(api_key || '''').trim() != '''' ? String(api_key).trim() : String(''${lib_AIConnector.anthropic_apikey.secret=}'').trim()'
