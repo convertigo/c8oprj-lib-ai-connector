@@ -5,13 +5,13 @@ comment: |
   
   Variables: prompt (required), api_key (the client''s LLM API key; empty = the default key of the lib_AIConnector.agentrunner.api_key.secret symbol; never stored in clear), api_key_name (name of the job secret, default LITELLM_API_KEY, the name the cluster requires), model (catalog alias, e.g. glm or large4; empty = cluster default), max_price / max_turns / time_limit (empty = cluster defaults), scheduled_at (ISO 8601: run later instead of now), files (uploaded files given to the agent).
   
-  Output: {jobId, status (queued or scheduled), inputs}. Follow it with AgentRunnerJobStatus, stop it with AgentRunnerJobCancel.
+  Output: {jobId, status (queued or scheduled), keySource (api_key, symbol or tigo), inputs}. Follow it with AgentRunnerJobStatus, stop it with AgentRunnerJobCancel.
   
   Private and authenticated: call it from an application sequence (SequenceStep) in the user''s session, which sets the job owner.
   
   Symbols: lib_AIConnector.agentrunner.key.secret (the AgentRunner encryption key, required, see EncryptAgentRunnerSecret) and lib_AIConnector.agentrunner.api_key.secret (optional default LLM API key).'
 ↓Prepare [steps.SimpleStep-1793090395684]: 
-  comment: 'Checks the inputs and sets jobId, jobStatus and the value to encrypt: the api_key variable, else the lib_AIConnector.agentrunner.api_key.secret symbol.'
+  comment: 'Checks the inputs and sets jobId, jobStatus and the value to encrypt: the api_key variable, else the lib_AIConnector.agentrunner.api_key.secret symbol, else the server''s Tigo key (lib_ConvertigoAgentBridge, js/agentrunner_key.js) when its gateway is the cluster''s one (lib_AIConnector.agentrunner.gateway_url).'
   expression: |
     '// JsonSource steps give {<element name>: content}: __ar_un unwraps it
     function __ar_un(o, k) { return o && o[k] !== undefined ? o[k] : o; }
@@ -20,10 +20,12 @@ comment: |
       if (!r || (r.ok !== true && String(r.ok) !== ''true'')) { throw what + '' failed: '' + JSON.stringify(r); }
     }
     if (String(prompt || '''').trim() == '''') { throw ''prompt is required''; }
-    // the client''s own key, else the shared default key of the symbol
-    value = String(api_key || '''').trim();
-    if (value == '''') { value = String(''${lib_AIConnector.agentrunner.api_key.secret=}'').trim(); }
-    if (value == '''') { throw "api_key is required: the client''s LLM API key, or a default key in the lib_AIConnector.agentrunner.api_key.secret symbol"; }
+    // the client''s own key, else the shared default key of the symbol, else the server''s Tigo key on the cluster''s gateway
+    include(''js/agentrunner_key.js'');
+    var __ar_key = AgentRunnerKey.resolve({ apiKey: api_key, symbolKey: String(''${lib_AIConnector.agentrunner.api_key.secret=}''), gatewayUrl: String(''${lib_AIConnector.agentrunner.gateway_url=}'') });
+    value = __ar_key.key;
+    keySource = __ar_key.source;
+    if (value == '''') { throw AgentRunnerKey.missingMessage(__ar_key); }
     jobId = ''job-'' + String(java.util.UUID.randomUUID());
     jobStatus = String(scheduled_at || '''').trim() != '''' ? ''scheduled'' : ''queued'';'
 ↓Encrypt [steps.SequenceStep-1793090395686]: 
@@ -77,7 +79,7 @@ comment: |
     secrets[String(api_key_name || '''').trim() || ''LITELLM_API_KEY''] = envelope;
     _use_json_base = JSON.stringify({
       _id: jobId, type: ''agentrunner.job'', status: ''draft'', createdAt: new Date().toISOString(),
-      prompt: String(prompt), vibe: vibe, secrets: secrets
+      prompt: String(prompt), vibe: vibe, secrets: secrets, keySource: String(keySource || '''')
     });
     // files: a Java array or list (multi-valued variable), a JS array, or a single value
     var raw = [];
@@ -213,6 +215,20 @@ comment: |
       - SmartType: 
         - ↑mode: PLAIN
         - →→: status
+↓keySource [steps.JsonToXmlStep-1799700000001]: 
+  comment: 'Output: where the key of the job comes from (api_key, symbol or tigo), never the key.'
+  jsonObject: 
+    - xmlizable: 
+      - ↑classname: com.twinsoft.convertigo.beans.steps.SmartType
+      - SmartType: 
+        - ↑mode: JS
+        - →→: keySource
+  key: 
+    - xmlizable: 
+      - ↑classname: com.twinsoft.convertigo.beans.steps.SmartType
+      - SmartType: 
+        - ↑mode: PLAIN
+        - →→: keySource
 ↓inputs [steps.JsonToXmlStep-1793090395735]: 
   comment: 'Output: names of the attached input files.'
   jsonObject: 
