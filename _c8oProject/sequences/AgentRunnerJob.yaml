@@ -75,6 +75,10 @@ comment: |
     __ar_num(max_price, ''max_price'');
     __ar_num(max_turns, ''max_turns'');
     __ar_num(time_limit, ''time_limit'');
+    // a model outside the catalog of the cluster, declared by the job itself (model_config, js/agentrunner_model.js)
+    include(''js/agentrunner_model.js'');
+    var __ar_config = AgentRunnerModel.config(typeof model_config == ''undefined'' ? '''' : model_config);
+    if (__ar_config !== null) { vibe.config = __ar_config; }
     var secrets = {};
     secrets[String(api_key_name || '''').trim() || ''LITELLM_API_KEY''] = envelope;
     _use_json_base = JSON.stringify({
@@ -262,6 +266,8 @@ comment: |
   comment: Time limit in seconds. Empty = cluster default.
 ↓scheduled_at [variables.RequestableVariable-1793090395680]: 
   comment: ISO 8601 date-time (UTC if no offset) to run the job later. Empty = run now.
+↓model_config [variables.RequestableVariable-1799700000002]: 
+  comment: 'Optional JSON list of models the job declares itself (vibe.config.models), for a model outside the catalog of the cluster: [{"alias": "...", "name": "<model id>", "provider": "litellm", "input_price": 0.3, "output_price": 1.2, "max_context_length": 1000000}] (prices per million tokens: max_price needs them). model then names one of them.'
 ↓files [variables.RequestableMultiValuedVariable-1793090395682]: 
   comment: 'Files given to the agent: attached to the job doc as input/<name>, found by the agent in its working directory. Multipart upload; in tests, paths relative to the projects directory.'
   isFileUpload: true

@@ -10,4 +10,4 @@ if [ -z "$jar" ]; then
 fi
 java_home=$(/usr/libexec/java_home -v 17 2>/dev/null || /usr/libexec/java_home 2>/dev/null || true)
 java=${java_home:+$java_home/bin/}java
-exec "$java" -Dai.projectDir="$here" -cp "$jar" org.mozilla.javascript.tools.shell.Main -version 200 "$here/tests/agentrunner_key_test.js"
+"$java" -Dai.projectDir="$here" -cp "$jar" org.mozilla.javascript.tools.shell.Main -version 200 "$here/tests/agentrunner_key_test.js" && exec "$java" -Dai.projectDir="$here" -cp "$jar" org.mozilla.javascript.tools.shell.Main -version 200 "$here/tests/agentrunner_model_test.js"

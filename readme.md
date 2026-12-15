@@ -69,7 +69,7 @@ The three sequences are Private and need an authenticated context: call them fro
 
 | Sequence | Variables | Output |
 |---|---|---|
-| `AgentRunnerJob` | `prompt` (required), `api_key` (the client's LLM API key; empty = the `lib_AIConnector.agentrunner.api_key.secret` symbol), `api_key_name` (default `LITELLM_API_KEY`), `model` (catalog alias such as `glm` or `large4`; empty = cluster default), `max_price`, `max_turns`, `time_limit` (empty = cluster defaults), `scheduled_at` (ISO 8601, run later), `files` (multipart files given to the agent) | `{jobId, status: queued or scheduled, inputs}` |
+| `AgentRunnerJob` | `model_config` (optional, a JSON list: the models the job declares itself in `vibe.config.models`, `{alias, name, provider, input_price, output_price, max_context_length}`; the daemon accepts a `model` outside its catalog when the job declares it, and `max_price` needs the prices), `prompt` (required), `api_key` (the client's LLM API key; empty = the `lib_AIConnector.agentrunner.api_key.secret` symbol), `api_key_name` (default `LITELLM_API_KEY`), `model` (catalog alias such as `glm` or `large4`; empty = cluster default), `max_price`, `max_turns`, `time_limit` (empty = cluster defaults), `scheduled_at` (ISO 8601, run later), `files` (multipart files given to the agent) | `{jobId, status: queued or scheduled, inputs}` |
 | `AgentRunnerJobStatus` | `jobId` | `{job: {jobId, status, createdAt, scheduledAt, startedAt, finishedAt, model, progress, finalMessage, error, costUsd, outputs}}` |
 | `AgentRunnerJobCancel` | `jobId` | `{jobId, status, cancelled}` |
 
