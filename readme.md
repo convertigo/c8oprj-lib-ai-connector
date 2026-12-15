@@ -51,6 +51,8 @@ Every provider uploads files in binary through the Convertigo HTTP connector tra
 
 ## Provider sequences
 
+The chat sequences (`AIChat`, `ChatCompletion`, `OpenAIResponses`, `AnthropicMessage`, `GeminiMessage`, `MistralMessage`) may run for 300 s (`responseTimeout`): a reasoning model can think for more than the 60 s Convertigo gives a sequence by default, and was cut there. Their HTTP transactions keep their own timeouts.
+
 - `ChatCompletion` - OpenAI-compatible chat completions. Default model `gpt-4o-mini`. Variables: prompt, model, system, temperature, max_tokens, base_url, api_key, file, file_type. `base_url` overrides the endpoint (any OpenAI-compatible API). PDF files are uploaded (Files API) and referenced by `file_id`; image files are rejected here: use AIChat, which routes images to `OpenAIResponses`.
 - `OpenAIResponses` - OpenAI Responses API (`/v1/responses`) used when a file is attached (image or PDF): binary Files API upload then `input_image`/`input_file` with `file_id`. Default model `gpt-4o-mini`.
 - `AnthropicMessage` - Anthropic native Messages API. Default model `claude-sonnet-4-5`. Variables: prompt, model, system, temperature, max_tokens, api_key, file, file_type. Files (PDF and images) go through the Anthropic Files API and are referenced by `file_id`.
@@ -67,7 +69,7 @@ The three sequences are Private and need an authenticated context: call them fro
 
 | Sequence | Variables | Output |
 |---|---|---|
-| `AgentRunnerJob` | `prompt` (required), `api_key` (the client's LLM API key; empty = the `lib_AIConnector.agentrunner.api_key.secret` symbol), `api_key_name` (default `LITELLM_API_KEY`), `model` (catalog alias such as `glm` or `large4`; empty = cluster default), `max_price`, `max_turns`, `time_limit` (empty = cluster defaults), `scheduled_at` (ISO 8601, run later), `files` (multipart files given to the agent) | `{jobId, status: queued or scheduled, inputs}` |
+| `AgentRunnerJob` | `model_config` (optional, a JSON list: the models the job declares itself in `vibe.config.models`, `{alias, name, provider, input_price, output_price, max_context_length}`; the daemon accepts a `model` outside its catalog when the job declares it, and `max_price` needs the prices), `prompt` (required), `api_key` (the client's LLM API key; empty = the `lib_AIConnector.agentrunner.api_key.secret` symbol), `api_key_name` (default `LITELLM_API_KEY`), `model` (catalog alias such as `glm` or `large4`; empty = cluster default), `max_price`, `max_turns`, `time_limit` (empty = cluster defaults), `scheduled_at` (ISO 8601, run later), `files` (multipart files given to the agent) | `{jobId, status: queued or scheduled, inputs}` |
 | `AgentRunnerJobStatus` | `jobId` | `{job: {jobId, status, createdAt, scheduledAt, startedAt, finishedAt, model, progress, finalMessage, error, costUsd, outputs}}` |
 | `AgentRunnerJobCancel` | `jobId` | `{jobId, status, cancelled}` |
 
@@ -76,6 +78,8 @@ The three sequences are Private and need an authenticated context: call them fro
 - `files` are attached as `input/<name>` and found by the agent in its working directory; the files the agent produces are attachments `output/<name>` (listed in `job.outputs`).
 - The API key is encrypted by `EncryptAgentRunnerSecret` (AES-256-GCM) before it is stored: only the AgentRunner daemon can read it, and it hands it to that job's agent only.
 - A job of another user answers `job not found`, for both status and cancel.
+- The LLM key of a job, in this order (`js/agentrunner_key.js`): `api_key`; else the symbol `lib_AIConnector.agentrunner.api_key.secret`; else **the server's Tigo key**, when `lib_ConvertigoAgentBridge` is loaded (its Private sequence `agent_gateway_credential`: the symbol `agentbridge.gateway.apikey.secret`, else the key file `agents/convertigo/llm-api-key`; never a user's key) and the gateway Tigo uses is the gateway of the AgentRunner cluster (symbol `lib_AIConnector.agentrunner.gateway_url`, default `https://llm.convertigo.com/v1`): a Tigo key is never sent to another endpoint. Without the Bridge, nothing changes. The key travels encrypted as `LITELLM_API_KEY` (`api_key_name`), like any job key; `AgentRunnerJob` answers `keySource` (`api_key`, `symbol` or `tigo`, never the key) and writes it in the job doc. In production, prefer a key of its own for the jobs, so that their spending is tracked apart from Tigo's.
+- Unit tests of the key order: `tests/run.sh` (Rhino of Convertigo Studio).
 - Tests: `NR_AgentRunnerJob` (start with a file, status, cancel, isolation between two users; no LLM cost) and `NR_AgentRunnerJobLive` (a real job run to the end, a few cents). Both delete their test jobs.
 
 ## Symbols
@@ -89,7 +93,8 @@ API keys are never stored in the project. Each provider reads its key from a sym
 | `lib_AIConnector.gemini_apikey.secret` | Google Gemini (`GeminiMessage`) |
 | `lib_AIConnector.mistral_apikey.secret` | Mistral (`MistralMessage`) |
 | `lib_AIConnector.agentrunner.key.secret` | AgentRunner encryption key, required: the `AGENTRUNNER_SECRET_KEY` of the cluster's `agentrunner-key` Secret (`EncryptAgentRunnerSecret`; or the `AGENTRUNNER_SECRET_KEY` environment variable of the server) |
-| `lib_AIConnector.agentrunner.api_key.secret` | AgentRunner default LLM API key, optional: used by `AgentRunnerJob` when `api_key` is empty |
+| `lib_AIConnector.agentrunner.api_key.secret` | AgentRunner default LLM API key, optional: used by `AgentRunnerJob` when `api_key` is empty; empty too, the server's Tigo key (see AgentRunner) |
+| `lib_AIConnector.agentrunner.gateway_url` | The LLM gateway of the AgentRunner cluster, optional, default `https://llm.convertigo.com/v1`: the server's Tigo key is used for a job only when Tigo uses this gateway |
 
 Set their values in the administration console.
 

@@ -7,6 +7,7 @@ comment: |
   The Build_Body / Build_Auth / Build_Uri steps build the request (JSON body, Bearer header, full URL) as hidden XML elements; the Call_Transaction step variables read them through sourceDefinition references.
   
   Returns the provider response document (choices[0].message.content holds the answer).'
+responseTimeout: 300
 ↓Build_Auth [steps.ElementStep-1791797025718]: 
   comment: Builds the Authorization header value (Bearer + api_key or lib_AIConnector.openai_apikey.secret symbol) as a hidden element used as source by Call_Transaction.
   expression: '''Bearer '' + (String(api_key || '''').trim() != '''' ? String(api_key).trim() : String(''${lib_AIConnector.openai_apikey.secret=}'').trim())'
